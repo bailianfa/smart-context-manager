@@ -1,0 +1,12 @@
+# Core dependencies
+pyyaml>=6.0
+python-dateutil>=2.8.0
+
+# Optional: For advanced NLP features (not required for basic usage)
+# nltk>=3.8.0
+# spacy>=3.5.0
+
+# Development dependencies
+pytest>=7.0.0
+black>=23.0.0
+flake8>=6.0.0
