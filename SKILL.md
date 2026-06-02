@@ -1,31 +1,47 @@
 ---
 name: smart-context-manager
-description: 智能上下文管理。解决论文指出的上下文衰减问题，实现记忆层次结构（短期/中期/长期），支持衰减检测、智能压缩、检索增强。优化长会话场景下的性能和准确性。
+description: Intelligent context management. Solves context decay problem identified in research papers, implements memory hierarchy (short-term/medium-term/long-term), supports decay detection, intelligent compression, and retrieval augmentation. Optimizes performance and accuracy in long-session scenarios.
 version: 1.0.0
 ---
 
-# Smart Context Manager - 智能上下文管理
+# Smart Context Manager
 
-## 核心理念
+## Academic Foundation
 
-来自《Agent Harness Engineering》论文：
+This skill is based on the findings from the comprehensive survey paper:
 
-> "更大的上下文窗口并不能解决内存问题。存在 U 型注意力曲线（信息位于中间位置时准确率下降 30%+）和上下文衰减现象。"
+**"Agent Harness Engineering: A Survey"** (2026)
 
-**关键转变**：
-- 从"塞满上下文"到"智能分层管理"
-- 从"被动压缩"到"主动衰减检测"
-- 从"全量记忆"到"检索增强"
-- 从"单一存储"到"多层次记忆"
+Authors: Junjie Li (CMU), Xi Xiao (UAB), Yunbei Zhang (Tulane), Chen Liu (Yale), Lin Zhao (NEU), Xiaoying Liao (JHU), Yingrui Ji (UAB), Janet Wang (UAB), Jianyang Gu (OSU), Yingqiang Ge (Amazon), Weijie Xu (Amazon), Xi Fang (Amazon), Xiang Xu (Amazon), Tianchen Zhao (Amazon), Youngeun Kim (Amazon), Tianyang Wang (UAB), Jihun Hamm (Tulane), Smita Krishnaswamy (Yale), Jun Huan (Amazon), Chandan K Reddy (Virginia Tech & Amazon)
+
+Institutions: CMU, Yale, JHU, NEU, Tulane, UAB, OSU, Virginia Tech, Amazon
+
+**Project Page**: [Awesome-Agent-Harness](https://github.com/agent-harness)
+
+This survey analyzed 170+ open-source projects and distilled engineering principles from production deployments at OpenAI, Anthropic, and LangChain.
 
 ---
 
-## 论文核心发现
+## Core Philosophy
 
-### 1. U 型注意力曲线
+From the "Agent Harness Engineering" survey paper:
+
+> "Larger context windows do not solve the memory problem. There exists a U-shaped attention curve (accuracy drops 30%+ when information is in the middle) and context decay phenomenon."
+
+**Key Paradigm Shifts**:
+- From "stuffing context" to "intelligent layered management"
+- From "passive compression" to "proactive decay detection"
+- From "full memory" to "retrieval augmentation"
+- From "single storage" to "multi-level memory"
+
+---
+
+## Key Research Findings
+
+### 1. U-Shaped Attention Curve
 
 ```
-准确率
+Accuracy
   ^
   |     ╱╲
   |    ╱  ╲
@@ -33,21 +49,21 @@ version: 1.0.0
   |  ╱      ╲
   | ╱        ╲
   |╱          ╲
-  +-----------------&gt; 信息位置
-  开始   中间   结束
+  +-----------------> Information Position
+  Start  Middle  End
   
-关键发现：
-- 信息在开头：准确率高
-- 信息在中间：准确率下降 30%+
-- 信息在结尾：准确率高
+Key Findings:
+- Information at the beginning: High accuracy
+- Information in the middle: Accuracy drops 30%+
+- Information at the end: High accuracy
 ```
 
-**启示**：关键信息应放在开头或结尾，避免埋在中间。
+**Implication**: Critical information should be placed at the beginning or end, avoiding the middle.
 
-### 2. 上下文衰减
+### 2. Context Decay
 
 ```
-记忆强度
+Memory Strength
   ^
   |╲
   | ╲
@@ -55,175 +71,175 @@ version: 1.0.0
   |   ╲
   |    ╲
   |     ╲
-  +-----------&gt; 时间/对话轮数
+  +-----------> Time/Conversation Rounds
   
-关键发现：
-- 早期信息逐渐被"遗忘"
-- 即使在上下文窗口内，也会被忽略
-- 需要主动刷新关键信息
+Key Findings:
+- Early information gradually gets "forgotten"
+- Even within the context window, it gets ignored
+- Need to proactively refresh critical information
 ```
 
-**启示**：需要定期重申关键信息，而非假设模型会记住。
+**Implication**: Need to periodically restate key information, rather than assuming the model will remember.
 
-### 3. 中期记忆缺失
+### 3. Medium-Term Memory Gap
 
 ```
-记忆层次：
-├─ 短期记忆：当前上下文窗口（已有）
-├─ 中期记忆：会话级持久化（缺失）
-└─ 长期记忆：跨会话存储（MEMORY.md）
+Memory Hierarchy:
+├─ Short-term Memory: Current context window (existing)
+├─ Medium-term Memory: Session-level persistence (missing)
+└─ Long-term Memory: Cross-session storage (MEMORY.md)
 ```
 
-**启示**：需要建立会话级中期记忆，填补短期和长期之间的空白。
+**Implication**: Need to establish session-level medium-term memory to fill the gap between short-term and long-term.
 
 ---
 
-## 记忆层次结构
+## Memory Hierarchy Structure
 
-### 层次1：工作记忆（Working Memory）
+### Level 1: Working Memory
 
-**定义**：当前正在处理的活跃信息。
+**Definition**: Active information currently being processed.
 
 ```yaml
-特点：
-  容量：有限（受上下文窗口限制）
-  持续时间：当前任务
-  访问速度：即时
-  更新频率：高
+Characteristics:
+  Capacity: Limited (constrained by context window)
+  Duration: Current task
+  Access Speed: Instant
+  Update Frequency: High
 
-存储内容：
-  - 当前任务描述
-  - 最近几轮对话
-  - 活跃的变量和状态
-  - 待处理的问题
+Stored Content:
+  - Current task description
+  - Recent conversation rounds
+  - Active variables and states
+  - Pending issues
 
-管理策略：
-  - 保持简洁：只保留必要信息
-  - 位置优化：关键信息放在开头/结尾
-  - 定期清理：移除不再需要的信息
+Management Strategies:
+  - Keep concise: Only retain necessary information
+  - Position optimization: Place critical info at beginning/end
+  - Regular cleanup: Remove no longer needed information
 ```
 
-### 层次2：短期记忆（Short-term Memory）
+### Level 2: Short-term Memory
 
-**定义**：当前会话的上下文信息。
+**Definition**: Contextual information of the current session.
 
 ```yaml
-特点：
-  容量：中等（当前会话）
-  持续时间：当前会话
-  访问速度：快（在上下文窗口内）
-  更新频率：中
+Characteristics:
+  Capacity: Medium (current session)
+  Duration: Current session
+  Access Speed: Fast (within context window)
+  Update Frequency: Medium
 
-存储内容：
-  - 会话开始至今的对话历史
-  - 已完成的任务记录
-  - 临时决策和偏好
-  - 中间结果和状态
+Stored Content:
+  - Conversation history from session start
+  - Completed task records
+  - Temporary decisions and preferences
+  - Intermediate results and states
 
-管理策略：
-  - 滚动窗口：保留最近 N 轮
-  - 智能压缩：压缩较早的对话
-  - 关键提取：提取重要信息到中期记忆
+Management Strategies:
+  - Rolling window: Keep most recent N rounds
+  - Intelligent compression: Compress earlier conversations
+  - Key extraction: Extract important info to medium-term memory
 ```
 
-### 层次3：中期记忆（Medium-term Memory）
+### Level 3: Medium-term Memory
 
-**定义**：会话级持久化的结构化信息。
+**Definition**: Structured information persisted at session level.
 
 ```yaml
-特点：
-  容量：较大
-  持续时间：当前会话，可跨会话恢复
-  访问速度：中（需要检索）
-  更新频率：低
+Characteristics:
+  Capacity: Large
+  Duration: Current session, recoverable across sessions
+  Access Speed: Medium (requires retrieval)
+  Update Frequency: Low
 
-存储内容：
-  - 会话目标和大纲
-  - 关键决策和理由
-  - 重要发现和洞察
-  - 用户偏好和约束
-  - 任务进度和状态
+Stored Content:
+  - Session goals and outline
+  - Key decisions and rationale
+  - Important findings and insights
+  - User preferences and constraints
+  - Task progress and status
 
-管理策略：
-  - 结构化存储：使用明确的格式
-  - 分类管理：按类型组织
-  - 索引加速：建立快速检索索引
-  - 定期更新：每次重要操作后更新
+Management Strategies:
+  - Structured storage: Use explicit format
+  - Categorical management: Organize by type
+  - Index acceleration: Build fast retrieval index
+  - Regular updates: Update after each significant operation
 ```
 
-### 层次4：长期记忆（Long-term Memory）
+### Level 4: Long-term Memory
 
-**定义**：跨会话持久化的知识。
+**Definition**: Knowledge persisted across sessions.
 
 ```yaml
-特点：
-  容量：无限
-  持续时间：永久
-  访问速度：慢（需要检索）
-  更新频率：极低
+Characteristics:
+  Capacity: Unlimited
+  Duration: Permanent
+  Access Speed: Slow (requires retrieval)
+  Update Frequency: Very low
 
-存储内容：
-  - 用户画像和偏好
-  - 项目信息和配置
-  - 累积的知识和经验
-  - 重要的历史事件
+Stored Content:
+  - User profile and preferences
+  - Project information and configuration
+  - Accumulated knowledge and experience
+  - Important historical events
 
-管理策略：
-  - 精选存储：只保留高价值信息
-  - 定期回顾：定期回顾和更新
-  - 分类索引：便于检索
-  - 版本控制：记录变更历史
+Management Strategies:
+  - Curated storage: Only keep high-value information
+  - Periodic review: Regularly review and update
+  - Categorized indexing: Facilitate retrieval
+  - Version control: Record change history
 ```
 
 ---
 
-## 核心功能
+## Core Features
 
-### 1. 衰减检测器
+### 1. Decay Detector
 
-**用途**：检测信息是否正在衰减，需要刷新。
+**Purpose**: Detect whether information is decaying and needs refresh.
 
-**实现**：
+**Implementation**:
 
 ```python
 # scripts/decay_detector.py
 
 class DecayDetector:
-    """上下文衰减检测器"""
+    """Context Decay Detector"""
     
     def __init__(self, decay_threshold: int = 20):
         """
         Args:
-            decay_threshold: 信息被认为是"衰减"的轮数阈值
+            decay_threshold: Number of rounds threshold for info to be considered "decayed"
         """
         self.decay_threshold = decay_threshold
-        self.information_records = {}  # 记录每条信息的位置和最后引用
+        self.information_records = {}  # Records each info's position and last reference
     
     def register_info(self, info_id: str, info_type: str, content: str, position: int):
-        """注册一条信息"""
+        """Register a piece of information"""
         self.information_records[info_id] = {
             "type": info_type,
             "content": content,
-            "position": position,  # 在上下文中的位置（0=开头）
-            "last_referenced": 0,  # 最后被引用的轮数
-            "reference_count": 0,   # 总引用次数
+            "position": position,  # Position in context (0=beginning)
+            "last_referenced": 0,  # Last referenced round
+            "reference_count": 0,   # Total reference count
             "importance": self._calculate_importance(info_type, content)
         }
     
     def record_reference(self, info_id: str, current_round: int):
-        """记录信息被引用"""
+        """Record information being referenced"""
         if info_id in self.information_records:
             self.information_records[info_id]["last_referenced"] = current_round
             self.information_records[info_id]["reference_count"] += 1
     
     def detect_decayed_info(self, current_round: int) -> List[Dict]:
-        """检测衰减的信息"""
+        """Detect decayed information"""
         decayed = []
         
         for info_id, record in self.information_records.items():
             rounds_since_ref = current_round - record["last_referenced"]
             
-            # 衰减条件
+            # Decay conditions
             is_decayed = (
                 rounds_since_ref >= self.decay_threshold or
                 (record["importance"] == "high" and rounds_since_ref >= self.decay_threshold // 2)
@@ -242,7 +258,7 @@ class DecayDetector:
         return decayed
     
     def _calculate_importance(self, info_type: str, content: str) -> str:
-        """计算信息重要性"""
+        """Calculate information importance"""
         high_importance_types = ["user_preference", "constraint", "goal", "critical_info"]
         medium_importance_types = ["decision", "state", "progress"]
         
@@ -254,63 +270,63 @@ class DecayDetector:
             return "low"
     
     def _get_refresh_recommendation(self, record: Dict) -> str:
-        """获取刷新建议"""
+        """Get refresh recommendation"""
         if record["importance"] == "high":
-            return "立即重申：高重要性信息正在衰减"
+            return "Restate immediately: High importance information is decaying"
         elif record["importance"] == "medium":
-            return "考虑重申：中等重要性信息已衰减"
+            return "Consider restating: Medium importance information has decayed"
         else:
-            return "可以忽略：低重要性信息，无需刷新"
+            return "Can ignore: Low importance information, no refresh needed"
     
     def get_position_warning(self, current_position: int, total_length: int) -> Optional[str]:
-        """检查位置是否在危险区（U型曲线中间）"""
-        # 中间 40% 区域是危险区
+        """Check if position is in danger zone (U-curve middle)"""
+        # Middle 40% region is danger zone
         danger_start = total_length * 0.3
         danger_end = total_length * 0.7
         
-        if danger_start &lt;= current_position &lt;= danger_end:
+        if danger_start <= current_position <= danger_end:
             return (
-                f"⚠️ 位置警告：信息位于上下文中间区域 "
-                f"({current_position}/{total_length})，可能被忽略。"
-                f"建议：移至开头或结尾。"
+                f"⚠️ Position Warning: Information is in context middle zone "
+                f"({current_position}/{total_length}), may be ignored. "
+                f"Suggestion: Move to beginning or end."
             )
         return None
 ```
 
-**输出示例**：
+**Output Example**:
 
 ```
-衰减检测报告
+Decay Detection Report
 ================================
-当前轮数: 45
+Current Round: 45
 
-衰减的信息:
-  [高重要] user_preference: 使用飞书通知
-           最后引用: 18 轮前
-           建议: 立即重申：高重要性信息正在衰减
+Decayed Information:
+  [High Importance] user_preference: Use Feishu notifications
+           Last referenced: 18 rounds ago
+           Suggestion: Restate immediately: High importance information is decaying
   
-  [中重要] constraint: 不要删除文件
-           最后引用: 25 轮前
-           建议: 考虑重申：中等重要性信息已衰减
+  [Medium Importance] constraint: Do not delete files
+           Last referenced: 25 rounds ago
+           Suggestion: Consider restating: Medium importance information has decayed
 
-位置警告:
-  信息 "项目进度" 位于危险区 (位置 1500/5000)
-  建议: 移至开头或结尾以提高注意力
+Position Warnings:
+  Information "Project Progress" is in danger zone (position 1500/5000)
+  Suggestion: Move to beginning or end to improve attention
 ```
 
 ---
 
-### 2. 智能压缩器
+### 2. Smart Compressor
 
-**用途**：压缩上下文，保留关键信息。
+**Purpose**: Compress context while preserving key information.
 
-**实现**：
+**Implementation**:
 
 ```python
 # scripts/smart_compressor.py
 
 class SmartCompressor:
-    """智能上下文压缩器"""
+    """Intelligent Context Compressor"""
     
     def __init__(self):
         self.compression_strategies = {
@@ -320,30 +336,30 @@ class SmartCompressor:
             "error": self._compress_error
         }
     
-    def compress(self, context: Dict, target_ratio: float = 0.3) -&gt; Dict:
+    def compress(self, context: Dict, target_ratio: float = 0.3) -> Dict:
         """
-        压缩上下文
+        Compress context
         
         Args:
-            context: 原始上下文
-            target_ratio: 目标压缩比例（压缩后/原始）
+            context: Original context
+            target_ratio: Target compression ratio (compressed/original)
         
         Returns:
-            压缩后的上下文
+            Compressed context
         """
         original_size = self._estimate_size(context)
         target_size = int(original_size * target_ratio)
         
-        # 分类内容
+        # Categorize content
         categorized = self._categorize_content(context)
         
-        # 按重要性排序
+        # Prioritize by importance
         prioritized = self._prioritize_content(categorized)
         
-        # 选择保留内容
+        # Select content to retain
         selected = self._select_content(prioritized, target_size)
         
-        # 压缩各类内容
+        # Compress each category
         compressed = {}
         for category, items in selected.items():
             strategy = self.compression_strategies.get(category, self._compress_generic)
@@ -351,8 +367,8 @@ class SmartCompressor:
         
         return compressed
     
-    def _categorize_content(self, context: Dict) -&gt; Dict[str, List]:
-        """分类内容"""
+    def _categorize_content(self, context: Dict) -> Dict[str, List]:
+        """Categorize content"""
         categorized = {
             "conversation": [],
             "code": [],
@@ -372,52 +388,52 @@ class SmartCompressor:
         
         return categorized
     
-    def _prioritize_content(self, categorized: Dict) -&gt; List:
-        """按优先级排序"""
+    def _prioritize_content(self, categorized: Dict) -> List:
+        """Prioritize by priority"""
         priorities = {
-            "decision": 100,  # 决策最重要
-            "error": 90,      # 错误次之（用于调试）
-            "code": 70,       # 代码中等
-            "conversation": 50 # 对话最低
+            "decision": 100,  # Decisions most important
+            "error": 90,      # Errors next (for debugging)
+            "code": 70,       # Code medium
+            "conversation": 50 # Conversation lowest
         }
         
         prioritized = []
         for category, items in categorized.items():
             priority = priorities.get(category, 50)
             for item in items:
-                # 调整优先级
+                # Adjust priority
                 adjusted_priority = priority + self._adjust_priority(item)
                 prioritized.append((adjusted_priority, category, item))
         
         return sorted(prioritized, key=lambda x: -x[0])
     
-    def _adjust_priority(self, item: Dict) -&gt; int:
-        """调整优先级"""
+    def _adjust_priority(self, item: Dict) -> int:
+        """Adjust priority"""
         adjustment = 0
         
-        # 最近的信息优先级更高
+        # Recent information has higher priority
         if item.get("recency") == "recent":
             adjustment += 20
         
-        # 重要标记的信息优先级更高
+        # Important-marked information has higher priority
         if item.get("important"):
             adjustment += 30
         
-        # 成功的操作优先级更高
+        # Successful operations have higher priority
         if item.get("status") == "success":
             adjustment += 10
         
         return adjustment
     
-    def _select_content(self, prioritized: List, target_size: int) -&gt; Dict:
-        """选择保留的内容"""
+    def _select_content(self, prioritized: List, target_size: int) -> Dict:
+        """Select content to retain"""
         selected = {}
         current_size = 0
         
         for priority, category, item in prioritized:
             item_size = self._estimate_item_size(item)
             
-            if current_size + item_size &lt;= target_size:
+            if current_size + item_size <= target_size:
                 if category not in selected:
                     selected[category] = []
                 selected[category].append(item)
@@ -425,12 +441,12 @@ class SmartCompressor:
         
         return selected
     
-    def _compress_conversation(self, items: List) -&gt; List:
-        """压缩对话"""
+    def _compress_conversation(self, items: List) -> List:
+        """Compress conversations"""
         compressed = []
         
         for item in items:
-            # 保留摘要而非完整内容
+            # Keep summary instead of full content
             compressed.append({
                 "role": item.get("role"),
                 "summary": self._summarize_text(item.get("content", "")),
@@ -440,12 +456,12 @@ class SmartCompressor:
         
         return compressed
     
-    def _compress_code(self, items: List) -&gt; List:
-        """压缩代码"""
+    def _compress_code(self, items: List) -> List:
+        """Compress code"""
         compressed = []
         
         for item in items:
-            # 保留代码结构和关键部分
+            # Keep code structure and key parts
             compressed.append({
                 "file": item.get("file"),
                 "summary": f"{item.get('lines_count', 0)} lines",
@@ -455,55 +471,55 @@ class SmartCompressor:
         
         return compressed
     
-    def _compress_decision(self, items: List) -&gt; List:
-        """压缩决策（保留完整）"""
-        return items  # 决策很重要，尽量完整保留
+    def _compress_decision(self, items: List) -> List:
+        """Compress decisions (keep complete)"""
+        return items  # Decisions are important, try to keep complete
     
-    def _compress_error(self, items: List) -&gt; List:
-        """压缩错误"""
+    def _compress_error(self, items: List) -> List:
+        """Compress errors"""
         compressed = []
         
         for item in items:
-            # 保留错误摘要和解决方案
+            # Keep error summary and resolution
             compressed.append({
                 "error_type": item.get("error_type"),
-                "message": item.get("message")[:200],  # 截断长错误信息
+                "message": item.get("message")[:200],  # Truncate long error messages
                 "solution": item.get("solution"),
                 "resolved": item.get("resolved")
             })
         
         return compressed
     
-    def _compress_generic(self, items: List) -&gt; List:
-        """通用压缩"""
+    def _compress_generic(self, items: List) -> List:
+        """Generic compression"""
         return [{"summary": str(item)[:200]} for item in items]
     
-    def _estimate_size(self, context: Dict) -&gt; int:
-        """估算上下文大小（token 数）"""
-        # 简化估算：字符数 / 4
+    def _estimate_size(self, context: Dict) -> int:
+        """Estimate context size (token count)"""
+        # Simplified estimation: character count / 4
         text = json.dumps(context, ensure_ascii=False)
         return len(text) // 4
     
-    def _estimate_item_size(self, item: Dict) -&gt; int:
-        """估算单个项目大小"""
+    def _estimate_item_size(self, item: Dict) -> int:
+        """Estimate single item size"""
         text = json.dumps(item, ensure_ascii=False)
         return len(text) // 4
     
-    def _summarize_text(self, text: str, max_length: int = 100) -&gt; str:
-        """摘要文本"""
-        if len(text) &lt;= max_length:
+    def _summarize_text(self, text: str, max_length: int = 100) -> str:
+        """Summarize text"""
+        if len(text) <= max_length:
             return text
         return text[:max_length] + "..."
     
-    def _extract_key_points(self, text: str) -&gt; List[str]:
-        """提取关键点"""
-        # 简化实现：提取关键词
+    def _extract_key_points(self, text: str) -> List[str]:
+        """Extract key points"""
+        # Simplified implementation: extract keywords
         keywords = []
-        # 实际应用中可以使用 NLP 技术
+        # In practice, can use NLP techniques
         return keywords
     
-    def _extract_function_names(self, code: str) -&gt; List[str]:
-        """提取函数名"""
+    def _extract_function_names(self, code: str) -> List[str]:
+        """Extract function names"""
         import re
         pattern = r'def\s+(\w+)\s*\('
         return re.findall(pattern, code)
@@ -511,50 +527,50 @@ class SmartCompressor:
 
 ---
 
-### 3. 检索增强器
+### 3. Retrieval Enhancer
 
-**用途**：从记忆中检索相关信息，增强当前上下文。
+**Purpose**: Retrieve relevant information from memory to enhance current context.
 
-**实现**：
+**Implementation**:
 
 ```python
 # scripts/retrieval_enhancer.py
 
 class RetrievalEnhancer:
-    """检索增强器"""
+    """Retrieval Enhancer"""
     
     def __init__(self, memory_paths: Dict[str, Path]):
         """
         Args:
-            memory_paths: 各层记忆的路径
+            memory_paths: Paths to each memory level
         """
         self.memory_paths = memory_paths
-        self.index = {}  # 检索索引
+        self.index = {}  # Retrieval index
     
     def build_index(self):
-        """构建检索索引"""
+        """Build retrieval index"""
         for level, path in self.memory_paths.items():
             if path.exists():
                 content = path.read_text(encoding="utf-8")
                 self.index[level] = self._parse_content(content)
     
-    def retrieve(self, query: str, top_k: int = 5) -&gt; List[Dict]:
+    def retrieve(self, query: str, top_k: int = 5) -> List[Dict]:
         """
-        检索相关信息
+        Retrieve relevant information
         
         Args:
-            query: 查询文本
-            top_k: 返回前 K 个结果
+            query: Query text
+            top_k: Return top K results
         
         Returns:
-            检索结果列表
+            List of retrieval results
         """
         results = []
         
         for level, entries in self.index.items():
             for entry in entries:
                 score = self._calculate_relevance(query, entry)
-                if score &gt; 0.5:  # 相关性阈值
+                if score > 0.5:  # Relevance threshold
                     results.append({
                         "level": level,
                         "content": entry["content"],
@@ -562,39 +578,39 @@ class RetrievalEnhancer:
                         "metadata": entry.get("metadata", {})
                     })
         
-        # 按相关性排序
+        # Sort by relevance
         results.sort(key=lambda x: -x["score"])
         
         return results[:top_k]
     
-    def enhance_context(self, current_context: str, query: str) -&gt; str:
+    def enhance_context(self, current_context: str, query: str) -> str:
         """
-        增强当前上下文
+        Enhance current context
         
         Args:
-            current_context: 当前上下文
-            query: 当前查询
+            current_context: Current context
+            query: Current query
         
         Returns:
-            增强后的上下文
+            Enhanced context
         """
-        # 检索相关信息
+        # Retrieve relevant information
         relevant_info = self.retrieve(query)
         
         if not relevant_info:
             return current_context
         
-        # 构建增强部分
-        enhancement = "\n\n## 相关上下文（检索增强）\n\n"
+        # Build enhancement section
+        enhancement = "\n\n## Relevant Context (Retrieval Augmented)\n\n"
         for info in relevant_info:
             enhancement += f"**[{info['level']}]** {info['content'][:200]}\n\n"
         
-        # 将增强部分放在开头（U型曲线优化）
+        # Place enhancement at beginning (U-curve optimization)
         return enhancement + current_context
     
-    def _parse_content(self, content: str) -&gt; List[Dict]:
-        """解析内容为条目列表"""
-        # 简化实现：按段落分割
+    def _parse_content(self, content: str) -> List[Dict]:
+        """Parse content into entry list"""
+        # Simplified implementation: split by paragraph
         paragraphs = content.split("\n\n")
         entries = []
         
@@ -607,16 +623,16 @@ class RetrievalEnhancer:
         
         return entries
     
-    def _calculate_relevance(self, query: str, entry: Dict) -&gt; float:
-        """计算相关性"""
-        # 简化实现：关键词匹配
+    def _calculate_relevance(self, query: str, entry: Dict) -> float:
+        """Calculate relevance"""
+        # Simplified implementation: keyword matching
         query_words = set(query.lower().split())
         content_words = set(entry["content"].lower().split())
         
         if not query_words or not content_words:
             return 0.0
         
-        intersection = query_words &amp; content_words
+        intersection = query_words & content_words
         union = query_words | content_words
         
         return len(intersection) / len(union) if union else 0.0
@@ -624,38 +640,38 @@ class RetrievalEnhancer:
 
 ---
 
-### 4. 记忆同步器
+### 4. Memory Synchronizer
 
-**用途**：同步各层记忆，确保一致性。
+**Purpose**: Synchronize memory across levels to ensure consistency.
 
-**实现**：
+**Implementation**:
 
 ```python
 # scripts/memory_sync.py
 
 class MemorySynchronizer:
-    """记忆同步器"""
+    """Memory Synchronizer"""
     
     def __init__(self, session_file: Path, long_term_file: Path):
         self.session_file = session_file
         self.long_term_file = long_term_file
     
-    def promote_to_long_term(self, info: Dict) -&gt; bool:
+    def promote_to_long_term(self, info: Dict) -> bool:
         """
-        将重要信息提升到长期记忆
+        Promote important information to long-term memory
         
-        条件：
-        - 高重要性
-        - 跨会话价值
-        - 用户确认
+        Conditions:
+        - High importance
+        - Cross-session value
+        - User confirmation
         """
         if not self._should_promote(info):
             return False
         
-        # 读取长期记忆
+        # Read long-term memory
         long_term = self._read_long_term()
         
-        # 添加新条目
+        # Add new entry
         long_term["entries"].append({
             "content": info["content"],
             "source": "session",
@@ -663,79 +679,79 @@ class MemorySynchronizer:
             "importance": info["importance"]
         })
         
-        # 写回
+        # Write back
         self._write_long_term(long_term)
         
         return True
     
     def sync_session_to_long_term(self):
-        """同步会话记忆到长期记忆"""
+        """Sync session memory to long-term memory"""
         session = self._read_session()
         long_term = self._read_long_term()
         
-        # 找出需要同步的内容
+        # Find content needing sync
         for entry in session.get("pending_promotion", []):
             if self._should_promote(entry):
                 long_term["entries"].append(entry)
         
-        # 写回
+        # Write back
         self._write_long_term(long_term)
         
-        # 清理会话中的待提升列表
+        # Clear pending promotion list in session
         session["pending_promotion"] = []
         self._write_session(session)
     
-    def _should_promote(self, info: Dict) -&gt; bool:
-        """判断是否应该提升"""
-        # 高重要性
+    def _should_promote(self, info: Dict) -> bool:
+        """Determine whether to promote"""
+        # High importance
         if info.get("importance") == "high":
             return True
         
-        # 用户偏好
+        # User preference
         if info.get("type") == "user_preference":
             return True
         
-        # 项目配置
+        # Project configuration
         if info.get("type") == "project_config":
             return True
         
         return False
     
-    def _read_session(self) -&gt; Dict:
-        """读取会话记忆"""
+    def _read_session(self) -> Dict:
+        """Read session memory"""
         if self.session_file.exists():
             return json.loads(self.session_file.read_text(encoding="utf-8"))
         return {"entries": [], "pending_promotion": []}
     
-    def _read_long_term(self) -&gt; Dict:
-        """读取长期记忆"""
+    def _read_long_term(self) -> Dict:
+        """Read long-term memory"""
         if self.long_term_file.exists():
             content = self.long_term_file.read_text(encoding="utf-8")
-            # 解析 MEMORY.md 格式
+            # Parse MEMORY.md format
             return {"entries": self._parse_memory_md(content)}
         return {"entries": []}
     
     def _write_session(self, data: Dict):
-        """写入会话记忆"""
+        """Write session memory"""
         self.session_file.write_text(
             json.dumps(data, ensure_ascii=False, indent=2),
             encoding="utf-8"
         )
     
     def _write_long_term(self, data: Dict):
-        """写入长期记忆"""
-        # 转换为 MEMORY.md 格式
+        """Write long-term memory"""
+        # Convert to MEMORY.md format
         content = self._format_memory_md(data)
         self.long_term_file.write_text(content, encoding="utf-8")
     
-    def _parse_memory_md(self, content: str) -&gt; List[Dict]:
-        """解析 MEMORY.md 格式"""
-        # 简化实现
+    def _parse_memory_md(self, content: str) -> List[Dict]:
+        """Parse MEMORY.md format"""
+        # Simplified implementation
         return []
     
-    def _format_memory_md(self, data: Dict) -&gt; str:
-        """格式化为 MEMORY.md"""
-        lines = ["# 会话记忆同步\n"]
+    def _format_memory_md(self, data: Dict) -> str:
+        """Format as MEMORY.md"""
+        lines = ["# Session Memory Sync\n"]
         
         for entry in data.get("entries", []):
             lines.append(f"- {entry.get('content', '')}\n")
@@ -745,212 +761,212 @@ class MemorySynchronizer:
 
 ---
 
-## 使用场景
+## Usage Scenarios
 
-### 场景1：长会话管理
+### Scenario 1: Long Session Management
 
 ```bash
-# 检测衰减
+# Detect decay
 python scripts/context_manager.py detect-decay --current-round 45
 
-# 智能压缩
+# Smart compression
 python scripts/context_manager.py compress --target-ratio 0.3
 
-# 检索增强
-python scripts/context_manager.py enhance --query "用户的偏好是什么"
+# Retrieval augmentation
+python scripts/context_manager.py enhance --query "What are user preferences"
 ```
 
-### 场景2：关键信息保护
+### Scenario 2: Critical Information Protection
 
 ```bash
-# 注册关键信息
-python scripts/context_manager.py register --id "user_pref" --type "user_preference" --content "使用飞书通知"
+# Register critical information
+python scripts/context_manager.py register --id "user_pref" --type "user_preference" --content "Use Feishu notifications"
 
-# 检查位置
+# Check position
 python scripts/context_manager.py check-position --id "user_pref" --position 2500 --total 5000
 
-# 刷新衰减信息
+# Refresh decayed information
 python scripts/context_manager.py refresh --id "user_pref"
 ```
 
-### 场景3：会话结束同步
+### Scenario 3: Session End Synchronization
 
 ```bash
-# 同步到长期记忆
+# Sync to long-term memory
 python scripts/context_manager.py sync
 
-# 生成压缩摘要
+# Generate compressed summary
 python scripts/context_manager.py summarize-session
 ```
 
 ---
 
-## 与现有技能集成
+## Integration with Existing Skills
 
-### 与 compact 集成
-
-```
-compact 技能增强版：
-
-原版：
-  压缩整个对话历史 → 摘要
-
-增强版：
-  1. 检测衰减信息 → 立即重申
-  2. 分类内容 → 按类型压缩
-  3. 保留关键决策 → 完整保留
-  4. 压缩对话 → 摘要
-  5. 同步到中期记忆 → 持久化
-```
-
-### 与 context-monitor 集成
+### Integration with compact
 
 ```
-context-monitor 增强版：
+Enhanced compact skill:
 
-原版：
-  监控上下文大小 → 阈值提醒
+Original:
+  Compress entire conversation history → Summary
 
-增强版：
-  1. 监控上下文大小
-  2. 检测信息衰减（新增）
-  3. 检测位置风险（新增）
-  4. 智能压缩建议（新增）
-  5. 自动刷新关键信息（新增）
+Enhanced:
+  1. Detect decayed information → Immediately restate
+  2. Categorize content → Compress by type
+  3. Preserve key decisions → Keep complete
+  4. Compress conversation → Summary
+  5. Sync to medium-term memory → Persist
 ```
 
-### 与 agent-observability-suite 集成
+### Integration with context-monitor
 
 ```
-可观测性支持：
+Enhanced context-monitor:
 
-追踪：
-  - 每次记忆检索
-  - 压缩操作
-  - 信息刷新
+Original:
+  Monitor context size → Threshold alert
 
-指标：
-  - 上下文大小趋势
-  - 衰减事件数量
-  - 检索命中率
+Enhanced:
+  1. Monitor context size
+  2. Detect information decay (NEW)
+  3. Detect position risk (NEW)
+  4. Smart compression suggestions (NEW)
+  5. Auto-refresh critical information (NEW)
+```
 
-审计：
-  - 关键信息注册
-  - 长期记忆提升
+### Integration with agent-observability-suite
+
+```
+Observability Support:
+
+Traces:
+  - Each memory retrieval
+  - Compression operations
+  - Information refresh
+
+Metrics:
+  - Context size trend
+  - Decay event count
+  - Retrieval hit rate
+
+Audit:
+  - Critical information registration
+  - Long-term memory promotion
 ```
 
 ---
 
-## 文件结构
+## File Structure
 
 ```
 smart-context-manager/
-├── SKILL.md                        # 本文件
+├── SKILL.md                        # This file
 ├── scripts/
-│   ├── context_manager.py          # 主脚本
-│   ├── decay_detector.py           # 衰减检测
-│   ├── smart_compressor.py         # 智能压缩
-│   ├── retrieval_enhancer.py       # 检索增强
-│   └── memory_sync.py              # 记忆同步
+│   ├── context_manager.py          # Main script
+│   ├── decay_detector.py           # Decay detection
+│   ├── smart_compressor.py         # Smart compression
+│   ├── retrieval_enhancer.py       # Retrieval augmentation
+│   └── memory_sync.py              # Memory synchronization
 ├── templates/
-│   └── memory_structure.yaml       # 记忆结构模板
+│   └── memory_structure.yaml       # Memory structure template
 └── references/
-    ├── u_curve_analysis.md         # U型曲线分析
-    └── memory_hierarchy.md         # 记忆层次详解
+    ├── u_curve_analysis.md         # U-curve analysis
+    └── memory_hierarchy.md         # Memory hierarchy details
 ```
 
 ---
 
-## 配置示例
+## Configuration Example
 
 ```yaml
 # .dumate/context/config.yaml
 
 context_manager:
-  # 衰减检测配置
+  # Decay detection config
   decay:
     enabled: true
-    threshold_rounds: 20      # 默认衰减阈值
-    high_importance_threshold: 10  # 高重要性信息阈值
-    auto_refresh: true        # 自动刷新衰减信息
+    threshold_rounds: 20      # Default decay threshold
+    high_importance_threshold: 10  # High importance info threshold
+    auto_refresh: true        # Auto-refresh decayed information
   
-  # 压缩配置
+  # Compression config
   compression:
     enabled: true
-    target_ratio: 0.3         # 压缩目标比例
-    preserve_types:           # 完整保留的类型
+    target_ratio: 0.3         # Compression target ratio
+    preserve_types:           # Types to keep complete
       - decision
       - constraint
       - user_preference
   
-  # 检索增强配置
+  # Retrieval augmentation config
   retrieval:
     enabled: true
-    top_k: 5                  # 返回前 K 个结果
-    relevance_threshold: 0.5  # 相关性阈值
-    enhance_position: "start" # 增强信息位置（start/end）
+    top_k: 5                  # Return top K results
+    relevance_threshold: 0.5  # Relevance threshold
+    enhance_position: "start" # Enhancement position (start/end)
   
-  # 记忆同步配置
+  # Memory sync config
   sync:
     enabled: true
-    auto_promote: true        # 自动提升高价值信息
-    promotion_threshold:      # 提升阈值
+    auto_promote: true        # Auto-promote high-value information
+    promotion_threshold:      # Promotion threshold
       importance: high
       cross_session_value: true
   
-  # 位置优化配置
+  # Position optimization config
   position:
     enabled: true
-    danger_zone: [0.3, 0.7]   # 危险区域（中间 40%）
-    auto_relocate: true       # 自动重新定位
+    danger_zone: [0.3, 0.7]   # Danger zone (middle 40%)
+    auto_relocate: true       # Auto-relocate
 ```
 
 ---
 
-## 最佳实践
+## Best Practices
 
-### 1. 信息分层
+### 1. Information Layering
 
-将信息分为四个层次，按重要性选择存储位置：
-- **工作记忆**：当前任务关键信息
-- **短期记忆**：会话级临时信息
-- **中期记忆**：结构化会话摘要
-- **长期记忆**：高价值持久信息
+Divide information into four levels, choose storage location by importance:
+- **Working Memory**: Critical information for current task
+- **Short-term Memory**: Session-level temporary information
+- **Medium-term Memory**: Structured session summary
+- **Long-term Memory**: High-value persistent information
 
-### 2. 位置优化
+### 2. Position Optimization
 
-利用 U 型注意力曲线：
-- **开头**：关键约束、用户偏好、任务目标
-- **中间**：详细过程、历史记录
-- **结尾**：待处理问题、下一步行动
+Leverage U-shaped attention curve:
+- **Beginning**: Key constraints, user preferences, task goals
+- **Middle**: Detailed processes, historical records
+- **End**: Pending issues, next actions
 
-### 3. 主动刷新
+### 3. Proactive Refreshing
 
-不要假设模型会记住：
-- 关键信息定期重申
-- 衰减检测后主动刷新
-- 重要决策在需要时重新说明
+Don't assume the model will remember:
+- Periodically restate critical information
+- Proactively refresh after decay detection
+- Re-explain important decisions when needed
 
-### 4. 智能压缩
+### 4. Smart Compression
 
-压缩不是简单的截断：
-- 保留决策和理由
-- 摘要过程而非删除
-- 保持关键信息的完整性
+Compression is not simple truncation:
+- Preserve decisions and rationale
+- Summarize processes rather than delete
+- Maintain completeness of key information
 
-### 5. 检索增强
+### 5. Retrieval Augmentation
 
-上下文不够时，主动检索：
-- 从中期/长期记忆检索
-- 检索结果放在开头
-- 避免重复信息
+When context is insufficient, actively retrieve:
+- Retrieve from medium/long-term memory
+- Place retrieval results at beginning
+- Avoid duplicate information
 
 ---
 
-## 底线
+## Bottom Line
 
-**更大的上下文窗口不等于更好的记忆。**
+**Larger context windows do not equal better memory.**
 
-**信息的持久化需要主动管理，而非被动存储。**
+**Information persistence requires proactive management, not passive storage.**
 
-**衰减检测比事后压缩更重要。**
+**Decay detection is more important than after-the-fact compression.**
